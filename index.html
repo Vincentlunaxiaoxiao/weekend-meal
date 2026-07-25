@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>周末家宴点菜助手</title>
+<meta name="description" content="老丈人点菜 · 爸妈定菜单 · 自动生成采购清单">
+<!-- 微信 / 社交分享卡片信息 -->
+<meta itemprop="name" content="周末家宴点菜助手">
+<meta itemprop="description" content="老丈人点菜 · 爸妈定菜单 · 自动生成采购清单">
+<meta itemprop="image" content="https://Vincentlunaxiaoxiao.github.io/weekend-meal/icon.png">
+<meta property="og:title" content="周末家宴点菜助手">
+<meta property="og:description" content="老丈人点菜 · 爸妈定菜单 · 自动生成采购清单">
+<meta property="og:image" content="https://Vincentlunaxiaoxiao.github.io/weekend-meal/icon.png">
+<meta property="og:image:width" content="300">
+<meta property="og:image:height" content="300">
+<meta property="og:url" content="https://Vincentlunaxiaoxiao.github.io/weekend-meal/index.html">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="周末家宴点菜助手">
+<meta name="twitter:description" content="老丈人点菜 · 爸妈定菜单 · 自动生成采购清单">
+<meta name="twitter:image" content="https://Vincentlunaxiaoxiao.github.io/weekend-meal/icon.png">
+<link rel="icon" href="icon.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+    --brand:#e8553a; --brand-soft:#fde8e3; --line:#ececf0;
+    --green:#16a34a; --green-soft:#e7f6ec;
+    --meat:#f97316; --veg:#22c55e; --aquatic:#06b6d4; --bean:#a78bfa;
+    --staple:#eab308; --season:#64748b; --other:#94a3b8;
+  }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:17px; line-height:1.5;
+    max-width:480px; margin:0 auto; padding-bottom:74px;
+  }
+  header{
+    position:sticky; top:0; z-index:20; background:#fff;
+    border-bottom:1px solid var(--line); padding:12px 16px;
+  }
+  header .title{ font-size:18px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  header .week{ font-size:13px; color:var(--sub); margin-top:2px; }
+  header .week b{ color:var(--brand); }
+  .newweek{
+    margin-top:8px; width:100%; border:1px dashed var(--brand); color:var(--brand);
+    background:#fff; border-radius:10px; padding:8px; font-size:14px; cursor:pointer;
+  }
+  main{ padding:14px; }
+  section{ display:none; }
+  section.active{ display:block; }
+  .card{ background:var(--card); border-radius:14px; padding:14px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .card h3{ margin:0 0 10px; font-size:16px; }
+  .hint{ color:var(--sub); font-size:13px; margin:0 0 12px; }
+  /* 菜谱 / 菜品行 */
+  .dish{ display:flex; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid var(--line); }
+  .dish:last-child{ border-bottom:none; }
+  .dish .info{ flex:1; min-width:0; }
+  .dish .name{ font-weight:600; font-size:16px; }
+  .dish .ings{ color:var(--sub); font-size:13px; margin-top:2px; }
+  .pill{ display:inline-block; font-size:11px; padding:2px 7px; border-radius:20px; background:var(--brand-soft); color:var(--brand); margin-right:4px; }
+  .cat-荤菜{ background:#fde8e3; color:#e8553a; }
+  .cat-素菜{ background:#e7f6ec; color:#16a34a; }
+  .cat-汤羹{ background:#e0f2fe; color:#0284c7; }
+  .cat-主食{ background:#fef9c3; color:#a16207; }
+  .cat-凉菜{ background:#f3e8ff; color:#7c3aed; }
+  /* 大按钮 */
+  .btn{
+    border:none; border-radius:10px; padding:12px 16px; font-size:16px; font-weight:600;
+    background:var(--brand); color:#fff; cursor:pointer; width:100%;
+  }
+  .btn.ghost{ background:#fff; color:var(--brand); border:1px solid var(--brand); }
+  .btn.gray{ background:#eef0f3; color:var(--sub); }
+  .btn.sm{ padding:8px 12px; font-size:14px; width:auto; }
+  .btn.green{ background:var(--green); }
+  /* 勾选 */
+  .check{ width:30px; height:30px; border-radius:50%; border:2px solid #d1d5db; flex:none; display:flex; align-items:center; justify-content:center; font-size:18px; color:#fff; transition:.15s; }
+  .check.on{ background:var(--brand); border-color:var(--brand); }
+  .check.done{ background:var(--green); border-color:var(--green); }
+  /* 备注 */
+  .note-input{ width:100%; margin-top:8px; border:1px solid var(--line); border-radius:8px; padding:8px; font-size:14px; font-family:inherit; resize:none; }
+  /* 底部导航 */
+  nav{ position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:100%; max-width:480px;
+    background:#fff; border-top:1px solid var(--line); display:flex; z-index:30; }
+  nav button{ flex:1; border:none; background:none; padding:8px 0; font-size:12px; color:var(--sub); cursor:pointer; }
+  nav button .ic{ font-size:22px; display:block; line-height:1.1; }
+  nav button.active{ color:var(--brand); font-weight:700; }
+  /* 采购清单分类 */
+  .buy-group{ margin-bottom:16px; }
+  .buy-group .gtitle{ font-weight:700; font-size:15px; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .dot{ width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .buy-item{ display:flex; align-items:center; gap:10px; padding:10px 12px; background:#fff; border-radius:10px; margin-bottom:6px; }
+  .buy-item .nm{ flex:1; }
+  .buy-item.done .nm{ text-decoration:line-through; color:#9ca3af; }
+  .cnt{ font-size:12px; color:var(--sub); margin-left:6px; }
+  /* 弹层 */
+  .mask{ position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:50; display:none; align-items:flex-end; }
+  .mask.show{ display:flex; }
+  .sheet{ background:#fff; width:100%; max-width:480px; margin:0 auto; border-radius:18px 18px 0 0; padding:18px 16px 24px; max-height:88vh; overflow:auto; }
+  .sheet h3{ margin:0 0 14px; }
+  .field{ margin-bottom:12px; }
+  .field label{ display:block; font-size:13px; color:var(--sub); margin-bottom:4px; }
+  .field input, .field select, .field textarea{
+    width:100%; border:1px solid var(--line); border-radius:9px; padding:10px; font-size:15px; font-family:inherit; }
+  .ing-row{ display:flex; gap:6px; margin-bottom:6px; }
+  .ing-row input.flex1{ flex:1; }
+  .ing-row select{ width:92px; }
+  .row-btns{ display:flex; gap:8px; margin-top:10px; }
+  .row-btns .btn{ flex:1; }
+  .empty{ text-align:center; color:var(--sub); padding:30px 0; }
+  .tag-note{ font-size:12px; color:var(--brand); margin-top:4px; }
+  .toast{ position:fixed; bottom:90px; left:50%; transform:translateX(-50%); background:rgba(31,41,55,.92); color:#fff; padding:10px 18px; border-radius:22px; font-size:14px; z-index:99; opacity:0; transition:.25s; pointer-events:none; }
+  .toast.show{ opacity:1; }
+  .sum{ font-size:13px; color:var(--sub); margin-bottom:6px; }
+  .stats{ display:flex; gap:10px; }
+  .stats .stat{ flex:1; background:var(--brand-soft); border-radius:12px; padding:14px 6px; text-align:center; }
+  .stats .stat b{ display:block; font-size:24px; color:var(--brand); line-height:1.1; }
+  .stats .stat span{ font-size:12px; color:var(--sub); }
+  .rank{ display:flex; align-items:center; gap:10px; padding:9px 0; }
+  .rank .nm{ width:42%; font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rank .bar{ flex:1; height:14px; background:var(--brand-soft); border-radius:8px; overflow:hidden; }
+  .rank .bar i{ display:block; height:100%; background:var(--brand); border-radius:8px; }
+  .rank .cnt{ width:38px; text-align:right; font-size:13px; color:var(--sub); }
+  .cbar{ display:flex; align-items:center; gap:10px; padding:6px 0; font-size:14px; }
+  .cbar .lab{ width:46px; }
+  .cbar .bar{ flex:1; height:12px; background:var(--line); border-radius:7px; overflow:hidden; }
+  .cbar .bar i{ display:block; height:100%; border-radius:7px; }
+  .cbar .pct{ width:46px; text-align:right; color:var(--sub); font-size:13px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .chip{ font-size:13px; padding:4px 10px; border-radius:14px; color:#fff; }
+  .wk-item{ padding:12px 0; border-bottom:1px solid var(--line); }
+  .wk-item:last-child{ border-bottom:none; }
+  .wk-item .t{ font-size:14px; font-weight:600; margin-bottom:2px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="title">🍲 周末家宴</div>
+  <div class="week" id="weekLabel"></div>
+  <button class="newweek" id="newWeekBtn">🔄 开启新一周（清空点菜与采购）</button>
+</header>
+
+<main>
+  <section id="tpl" class="active"></section>
+  <section id="order"></section>
+  <section id="menu"></section>
+  <section id="buy"></section>
+  <section id="ana"></section>
+</main>
+
+<nav>
+  <button data-tab="tpl" class="active"><span class="ic">📖</span>菜谱库</button>
+  <button data-tab="order"><span class="ic">🛒</span>点菜</button>
+  <button data-tab="menu"><span class="ic">📋</span>菜单</button>
+  <button data-tab="buy"><span class="ic">🥬</span>采购</button>
+  <button data-tab="ana"><span class="ic">📊</span>分析</button>
+</nav>
+
+<!-- 添加/编辑菜谱弹层 -->
+<div class="mask" id="recipeMask">
+  <div class="sheet">
+    <h3 id="recipeSheetTitle">添加我家菜谱</h3>
+    <div class="field">
+      <label>菜名</label>
+      <input id="rName" placeholder="例如：妈妈红烧肉">
+    </div>
+    <div class="field">
+      <label>菜类</label>
+      <select id="rCat">
+        <option value="荤菜">荤菜</option>
+        <option value="素菜">素菜</option>
+        <option value="汤羹">汤羹</option>
+        <option value="主食">主食</option>
+        <option value="凉菜">凉菜</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>食材（每行一个，可多选类别）</label>
+      <div id="ingList"></div>
+      <button class="btn ghost sm" id="addIng" type="button">＋ 再加一种食材</button>
+    </div>
+    <div class="row-btns">
+      <button class="btn gray" id="recipeCancel" type="button">取消</button>
+      <button class="btn" id="recipeSave" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 点菜备注弹层 -->
+<div class="mask" id="noteMask">
+  <div class="sheet">
+    <h3 id="noteTitle">口味备注</h3>
+    <div class="field">
+      <label>想怎么吃？（例如：清淡点 / 多放辣 / 少油）</label>
+      <textarea id="noteText" rows="3" placeholder="留空表示没特殊要求"></textarea>
+    </div>
+    <div class="row-btns">
+      <button class="btn gray" id="noteCancel" type="button">取消</button>
+      <button class="btn" id="noteSave" type="button">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ============ 基础数据 ============ */
+const DISH_CATS = ["荤菜","素菜","汤羹","主食","凉菜"];
+const DISH_COLOR = {"荤菜":"#f97316","素菜":"#22c55e","水产":"#06b6d4","汤羹":"#a78bfa","主食":"#eab308","凉菜":"#64748b","其他":"#94a3b8"};
+const ING_CATS = [
+  {k:"meat", n:"肉禽蛋", c:"var(--meat)"},
+  {k:"veg",  n:"蔬菜",   c:"var(--veg)"},
+  {k:"aquatic", n:"水产", c:"var(--aquatic)"},
+  {k:"bean", n:"豆制品", c:"var(--bean)"},
+  {k:"staple", n:"主食", c:"var(--staple)"},
+  {k:"season", n:"调料", c:"var(--season)"},
+  {k:"other", n:"其他", c:"var(--other)"},
+];
+const ING_MAP = Object.fromEntries(ING_CATS.map(x=>[x.k,x]));
+
+// 内置常见菜谱（每道菜含食材及类别）
+const BUILTIN = [
+  {id:"b1", cat:"荤菜", name:"红烧肉", ings:[["五花肉","meat"],["冰糖","season"],["生抽","season"],["老抽","season"],["葱姜蒜","veg"],["八角","season"]]},
+  {id:"b2", cat:"荤菜", name:"番茄炒蛋", ings:[["鸡蛋","meat"],["番茄","veg"],["白糖","season"],["盐","season"]]},
+  {id:"b3", cat:"荤菜", name:"宫保鸡丁", ings:[["鸡胸肉","meat"],["花生米","other"],["干辣椒","season"],["黄瓜","veg"],["葱姜蒜","veg"]]},
+  {id:"b4", cat:"荤菜", name:"糖醋排骨", ings:[["排骨","meat"],["白醋","season"],["白糖","season"],["生抽","season"],["葱姜蒜","veg"]]},
+  {id:"b5", cat:"荤菜", name:"可乐鸡翅", ings:[["鸡翅","meat"],["可乐","other"],["生抽","season"],["姜片","veg"]]},
+  {id:"b6", cat:"荤菜", name:"鱼香肉丝", ings:[["里脊肉","meat"],["胡萝卜","veg"],["黑木耳","veg"],["豆瓣酱","season"],["葱姜蒜","veg"]]},
+  {id:"b7", cat:"荤菜", name:"土豆烧牛肉", ings:[["牛肉","meat"],["土豆","veg"],["生抽","season"],["八角","season"],["葱姜","veg"]]},
+  {id:"b8", cat:"荤菜", name:"梅菜扣肉", ings:[["五花肉","meat"],["梅干菜","veg"],["生抽","season"],["老抽","season"],["冰糖","season"]]},
+  {id:"b9", cat:"荤菜", name:"青椒肉丝", ings:[["里脊肉","meat"],["青椒","veg"],["生抽","season"],["淀粉","season"]]},
+  {id:"b10", cat:"荤菜", name:"红烧鸡块", ings:[["三黄鸡","meat"],["生抽","season"],["冰糖","season"],["香菇","veg"],["葱姜","veg"]]},
+  {id:"b11", cat:"水产", name:"清蒸鲈鱼", ings:[["鲈鱼","aquatic"],["葱姜","veg"],["蒸鱼豉油","season"],["料酒","season"]]},
+  {id:"b12", cat:"水产", name:"红烧带鱼", ings:[["带鱼","aquatic"],["生抽","season"],["葱姜蒜","veg"],["料酒","season"]]},
+  {id:"b13", cat:"水产", name:"白灼虾", ings:[["基围虾","aquatic"],["生抽","season"],["葱姜","veg"]]},
+  {id:"b14", cat:"素菜", name:"清炒时蔬", ings:[["时令青菜","veg"],["蒜末","veg"],["盐","season"]]},
+  {id:"b15", cat:"素菜", name:"地三鲜", ings:[["土豆","veg"],["茄子","veg"],["青椒","veg"],["生抽","season"]]},
+  {id:"b16", cat:"素菜", name:"凉拌黄瓜", ings:[["黄瓜","veg"],["蒜末","veg"],["醋","season"],["香油","season"]]},
+  {id:"b17", cat:"素菜", name:"麻婆豆腐", ings:[["嫩豆腐","bean"],["肉末","meat"],["豆瓣酱","season"],["花椒","season"],["葱花","veg"]]},
+  {id:"b18", cat:"素菜", name:"手撕包菜", ings:[["包菜","veg"],["干辣椒","season"],["蒜末","veg"],["生抽","season"]]},
+  {id:"b19", cat:"素菜", name:"蒜蓉西兰花", ings:[["西兰花","veg"],["蒜末","veg"],["盐","season"]]},
+  {id:"b20", cat:"素菜", name:"西红柿炒茄子", ings:[["番茄","veg"],["茄子","veg"],["白糖","season"],["生抽","season"]]},
+  {id:"b21", cat:"素菜", name:"虎皮青椒", ings:[["青椒","veg"],["生抽","season"],["蒜末","veg"]]},
+  {id:"b22", cat:"汤羹", name:"西红柿蛋汤", ings:[["番茄","veg"],["鸡蛋","meat"],["葱花","veg"],["盐","season"]]},
+  {id:"b23", cat:"汤羹", name:"紫菜蛋花汤", ings:[["紫菜","other"],["鸡蛋","meat"],["虾皮","aquatic"],["葱花","veg"]]},
+  {id:"b24", cat:"汤羹", name:"排骨玉米汤", ings:[["排骨","meat"],["玉米","veg"],["胡萝卜","veg"],["姜片","veg"]]},
+  {id:"b25", cat:"汤羹", name:"冬瓜丸子汤", ings:[["猪肉馅","meat"],["冬瓜","veg"],["葱姜","veg"],["盐","season"]]},
+  {id:"b26", cat:"主食", name:"米饭", ings:[["大米","staple"]]},
+  {id:"b27", cat:"主食", name:"饺子", ings:[["饺子皮","staple"],["肉馅","meat"],["韭菜","veg"],["葱姜","veg"]]},
+  {id:"b28", cat:"主食", name:"葱油拌面", ings:[["面条","staple"],["小葱","veg"],["生抽","season"],["老抽","season"]]},
+  {id:"b29", cat:"凉菜", name:"皮蛋豆腐", ings:[["嫩豆腐","bean"],["皮蛋","other"],["生抽","season"],["葱花","veg"]]},
+  {id:"b30", cat:"凉菜", name:"凉拌木耳", ings:[["黑木耳","veg"],["蒜末","veg"],["醋","season"],["香油","season"]]},
+];
+
+function buildBuiltin(){
+  return BUILTIN.map(b=>({id:b.id, cat:b.cat, name:b.name, custom:false,
+    ings:b.ings.map(([n,k])=>({n,k}))}));
+}
+
+/* ============ 云端配置 ============ */
+/* ↓↓↓ 在此填入 Supabase 地址与公开 Key（留空则使用本机存储） ↓↓↓ */
+const SUPABASE_URL = "https://tqclimkeybrbbteqyxox.supabase.co";
+const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRxY2xpbWtleWJyYmJ0ZXF5eG94Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5NzY2MTUsImV4cCI6MjEwMDU1MjYxNX0.Ktde3UJUZFg-pAIqShetn5l2ygY66ZIwkWtepG8akf0";
+const ROOM = "laowangjia";                 // 家人共用同一房间，可改成只有你们知道的字符串
+const USE_CLOUD = !!(SUPABASE_URL && SUPABASE_KEY);
+let sb = USE_CLOUD ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+/* ============ 状态 ============ */
+const KEY="meal_planner_v1";
+let state = { recipes: buildBuiltin(), week: newWeek(), history:{} };
+
+async function load(){
+  let s = null;
+  if(USE_CLOUD){
+    try{
+      const {data} = await sb.from("meal_week").select("data").eq("id", ROOM).maybeSingle();
+      if(data && data.data) s = data.data;
+    }catch(e){ console.warn("云端读取失败，降级本机", e); }
+  } else {
+    try{ s = JSON.parse(localStorage.getItem(KEY)); }catch(e){ s=null; }
+  }
+  if(!s || !s.recipes){ s = { recipes: buildBuiltin(), week: null, history:{} }; }
+  if(!s.history) s.history = {};
+  if(!s.week || s.week.id !== curWeekId()){
+    // 跨周时把上一周（已定菜单的）自动归档
+    if(s.week && s.week.menu && s.week.menu.length){
+      const old=s.week;
+      if(!s.history[old.id]) s.history[old.id]=archiveOf(old, s.recipes);
+    }
+    s.week = newWeek();
+  }
+  return s;
+}
+async function save(){
+  if(USE_CLOUD){
+    try{
+      await sb.from("meal_week").upsert({id: ROOM, data: {recipes: state.recipes, week: state.week, history: state.history||{}}});
+    }catch(e){ console.warn("云端保存失败", e); toast("同步失败，已存本机"); localSave(); }
+  } else { localSave(); }
+}
+function localSave(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function curWeekId(){
+  const r = weekRange();
+  return r.id;
+}
+function weekRange(){
+  const now=new Date();
+  const d=now.getDay();
+  const mon=new Date(now);
+  mon.setDate(now.getDate() + (d===0? -6 : 1-d));
+  const sun=new Date(mon); sun.setDate(mon.getDate()+6);
+  const y=mon.getFullYear();
+  const oneJan=new Date(y,0,1);
+  const wno=Math.ceil((((mon-oneJan)/86400000)+oneJan.getDay()+1)/7);
+  const fmt=x=>`${x.getMonth()+1}月${x.getDate()}日`;
+  const wk=["周日","周一","周二","周三","周四","周五","周六"][mon.getDay()];
+  return { mon, sun, id:`${y}W${wno}`, text:`${fmt(mon)}（${wk}）~ ${fmt(sun)}（周日）` };
+}
+function newWeek(){
+  const r=weekRange();
+  return { id:r.id, text:r.text, elderOrders:[], menu:[], bought:{}, confirmed:false };
+}
+
+/* ============ 工具 ============ */
+const $=s=>document.querySelector(s);
+const byId=id=>state.recipes.find(r=>r.id===id);
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),1600); }
+function esc(s){ return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c])); }
+
+/* ============ 渲染 ============ */
+function renderAll(){
+  $("#weekLabel").innerHTML = `本周：<b>${weekRange().text}</b>`;
+  renderTpl(); renderOrder(); renderMenu(); renderBuy(); renderAnalysis();
+}
+function dishIngText(r){ return r.ings.map(i=>i.n).join("、"); }
+
+function renderTpl(){
+  const el=$("#tpl");
+  let html=`<div class="card"><h3>📖 菜谱库</h3>
+    <p class="hint">内置常见菜 + 可以维护「我家菜谱」。点「添加」加入爸妈常做的菜。</p>
+    <button class="btn" id="addRecipeBtn">＋ 添加我家菜谱</button></div>`;
+  DISH_CATS.forEach(cat=>{
+    const list=state.recipes.filter(r=>r.cat===cat);
+    if(!list.length) return;
+    html+=`<div class="card"><h3>${cat}</h3>`;
+    list.forEach(r=>{
+      html+=`<div class="dish">
+        <div class="info">
+          <div class="name">${esc(r.name)}</div>
+          <div class="ings">${esc(dishIngText(r))}</div>
+          ${r.custom?`<div class="tag-note">我家菜谱 · 点击编辑</div>`:``}
+        </div>
+        ${r.custom?`<button class="btn ghost sm" data-edit="${r.id}">编辑</button>`:``}
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  el.innerHTML=html;
+  $("#addRecipeBtn").onclick=()=>openRecipeSheet();
+  el.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openRecipeSheet(b.dataset.edit));
+}
+
+// 点菜页（老丈人）
+function renderOrder(){
+  const el=$("#order");
+  const orders=state.week.elderOrders;
+  let html=`<div class="card"><h3>🛒 点菜（老丈人一家）</h3>
+    <p class="hint">从下面勾选想吃的菜，点菜名可加口味备注。勾完爸妈就能看到。</p>
+    <div class="sum">已点 ${orders.length} 道菜</div></div>`;
+  DISH_CATS.forEach(cat=>{
+    const list=state.recipes.filter(r=>r.cat===cat);
+    if(!list.length) return;
+    html+=`<div class="card"><h3>${cat}</h3>`;
+    list.forEach(r=>{
+      const o=orders.find(x=>x.recipeId===r.id);
+      const on=!!o;
+      html+=`<div class="dish">
+        <div class="check ${on?'on':''}" data-pick="${r.id}">${on?'✓':''}</div>
+        <div class="info" data-open="${r.id}">
+          <div class="name">${esc(r.name)}</div>
+          <div class="ings">${esc(dishIngText(r))}</div>
+          ${o&&o.note?`<div class="tag-note">备注：${esc(o.note)}</div>`:``}
+        </div>
+      </div>`;
+    });
+    html+=`</div>`;
+  });
+  if(orders.length) html+=`<div class="card"><button class="btn" onclick="switchTab('menu')">看爸妈怎么定菜单 →</button></div>`;
+  el.innerHTML=html;
+  el.querySelectorAll("[data-pick]").forEach(c=>c.onclick=()=>togglePick(c.dataset.pick));
+  el.querySelectorAll("[data-open]").forEach(c=>c.onclick=()=>openNote(c.dataset.open));
+}
+function togglePick(id){
+  const orders=state.week.elderOrders;
+  const i=orders.findIndex(x=>x.recipeId===id);
+  if(i>=0) orders.splice(i,1);
+  else orders.push({recipeId:id, note:""});
+  state.week.menu=[]; state.week.confirmed=false; // 点菜变动则重置爸妈菜单
+  save(); renderOrder(); renderMenu();
+  toast(i>=0?"已取消":"已点："+byId(id).name);
+}
+function openNote(id){
+  const o=state.week.elderOrders.find(x=>x.recipeId===id);
+  if(!o){ toast("请先勾选这道菜"); return; }
+  $("#noteTitle").textContent="口味备注 · "+byId(id).name;
+  $("#noteText").value=o.note||"";
+  pendingNoteId=id;
+  $("#noteMask").classList.add("show");
+}
+let pendingNoteId=null;
+$("#noteSave").onclick=()=>{
+  const o=state.week.elderOrders.find(x=>x.recipeId===pendingNoteId);
+  if(o) o.note=$("#noteText").value.trim();
+  save(); renderOrder(); $("#noteMask").classList.remove("show");
+};
+$("#noteCancel").onclick=()=>$("#noteMask").classList.remove("show");
+
+// 菜单确认页（爸妈）
+function renderMenu(){
+  const el=$("#menu");
+  if(!state.week.confirmed) recomputeMenu();
+  const orders=state.week.elderOrders;
+  const menu=state.week.menu;
+  let html=`<div class="card"><h3>📋 本周菜单（爸妈定）</h3>
+    <p class="hint">老丈人点了 ${orders.length} 道；爸妈可保留/去掉，也能加自己想做的菜。</p></div>`;
+
+  // 老丈人点的
+  if(orders.length){
+    html+=`<div class="card"><h3>老丈人点菜</h3>`;
+    orders.forEach(o=>{
+      const inMenu = state.week.confirmed ? menu.some(m=>m.recipeId===o.recipeId) : true;
+      html+=`<div class="dish">
+        <div class="check ${inMenu?'on':''}" data-mm="${o.recipeId}">${inMenu?'✓':''}</div>
+        <div class="info"><div class="name">${esc(byId(o.recipeId).name)}</div>
+        ${o.note?`<div class="tag-note">备注：${esc(o.note)}</div>`:``}</div>
+      </div>`;
+    });
+    html+=`</div>`;
+  } else {
+    html+=`<div class="card empty">老丈人还没点菜～<br>点「点菜」页去勾选吧</div>`;
+  }
+
+  html+=`<div class="card"><h3>再加爸妈想做的菜</h3><div id="addToMenu"></div>
+    <select id="menuAddSel" class="field" style="margin-top:8px;width:100%;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:15px;">
+      <option value="">＋ 从菜谱选一道加上</option>
+      ${state.recipes.map(r=>`<option value="${r.id}">${esc(r.name)}（${r.cat}）</option>`).join("")}
+    </select>
+    <button class="btn ghost sm" id="menuAddBtn" style="margin-top:8px;">加到菜单</button>
+  </div>`;
+
+  if(menu.length){
+    html+=`<div class="card"><h3>✅ 本周最终菜单（${menu.length}道）</h3>`;
+    menu.forEach(m=>{
+      const r=byId(m.recipeId);
+      html+=`<div class="dish"><div class="info"><div class="name">${esc(r.name)}</div>
+        ${m.note?`<div class="tag-note">备注：${esc(m.note)}</div>`:``}</div>
+        <button class="btn ghost sm" data-rm="${m.recipeId}">去掉</button></div>`;
+    });
+    html+=`</div>`;
+    html+=`<button class="btn green" onclick="switchTab('buy')">生成采购清单 →</button>`;
+  }
+  el.innerHTML=html;
+
+  el.querySelectorAll("[data-mm]").forEach(c=>c.onclick=()=>toggleMenuKeep(c.dataset.mm));
+  el.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>removeFromMenu(b.dataset.rm));
+  const sel=$("#menuAddSel"), btn=$("#menuAddBtn");
+  btn.onclick=()=>{ if(sel.value){ addToMenu(sel.value); sel.value=""; } else toast("请先选一道菜"); };
+}
+function recomputeMenu(){
+  // 以老丈人点菜为基准，按保留标记过滤，再加爸妈手动加的
+  const kept = state.week.elderOrders
+    .filter(o=> state.week._keep===undefined ? true : (state.week._keep[o.recipeId]!==false))
+    .map(o=>({recipeId:o.recipeId, note:o.note}));
+  // 合并爸妈手动加的（_added）
+  const added = (state.week._added||[]).map(a=>({recipeId:a.recipeId, note:""}));
+  const seen=new Set(); const all=[...kept,...added].filter(m=>{ if(seen.has(m.recipeId))return false; seen.add(m.recipeId); return true;});
+  state.week.menu=all;
+}
+function toggleMenuKeep(id){
+  state.week._keep=state.week._keep||{};
+  // 当前是否保留
+  const currentlyKept = state.week._keep[id]!==false;
+  state.week._keep[id]=!currentlyKept;
+  recomputeMenu(); state.week.confirmed=true; save(); renderMenu();
+}
+function addToMenu(id){
+  state.week._added=state.week._added||[];
+  if(state.week._added.some(a=>a.recipeId===id)){ toast("这道已在菜单里"); return; }
+  if(state.week.menu.some(m=>m.recipeId===id)){ toast("这道已在菜单里"); return; }
+  state.week._added.push({recipeId:id});
+  recomputeMenu(); state.week.confirmed=true; save(); renderMenu();
+  toast("已加："+byId(id).name);
+}
+function removeFromMenu(id){
+  state.week._added=state.week._added||[];
+  state.week._added=state.week._added.filter(a=>a.recipeId!==id);
+  state.week._keep=state.week._keep||{};
+  state.week._keep[id]=false;
+  recomputeMenu(); state.week.confirmed=true; save(); renderMenu();
+}
+
+// 采购清单（基于 menu）
+function renderBuy(){
+  const el=$("#buy");
+  if(!state.week.confirmed) recomputeMenu();
+  const menu=state.week.menu;
+  if(!menu.length){
+    el.innerHTML=`<div class="card empty">还没有菜单～<br>先去「点菜」和「菜单」定好本周菜</div>`;
+    return;
+  }
+  // 汇总食材
+  const map={}; // name -> {cat, dishes:Set}
+  menu.forEach(m=>{
+    const r=byId(m.recipeId);
+    r.ings.forEach(i=>{
+      if(!map[i.n]) map[i.n]={cat:i.k, dishes:new Set()};
+      map[i.n].dishes.add(r.name);
+    });
+  });
+  let html=`<div class="card"><h3>🥬 本周采购清单</h3>
+    <p class="hint">根据 ${menu.length} 道菜自动汇总，已按类别分好。在菜市场照着买，买到的勾掉。</p>
+    <button class="btn ghost sm" id="resetBuy" style="margin-bottom:6px;">重置勾选</button></div>`;
+  const bought=state.week.bought;
+  let total=0, done=0;
+  ING_CATS.forEach(ic=>{
+    const items=Object.entries(map).filter(([,v])=>v.cat===ic.k);
+    if(!items.length) return;
+    total+=items.length;
+    let g=`<div class="buy-group"><div class="gtitle"><span class="dot" style="background:${ic.c}"></span>${ic.n}（${items.length}）</div>`;
+    items.forEach(([nm,v])=>{
+      const isDone=!!bought[nm];
+      if(isDone) done++;
+      g+=`<div class="buy-item ${isDone?'done':''}">
+        <div class="check ${isDone?'done':''}" data-buy="${esc(nm)}">${isDone?'✓':''}</div>
+        <div class="nm">${esc(nm)}<span class="cnt">用于 ${[...v.dishes].map(esc).join("、")}</span></div>
+      </div>`;
+    });
+    g+=`</div>`;
+    html+=g;
+  });
+  html+=`<div class="card sum">已购 ${done} / ${total} 种食材</div>`;
+  el.innerHTML=html;
+  el.querySelectorAll("[data-buy]").forEach(c=>c.onclick=()=>{
+    const nm=c.dataset.buy;
+    if(bought[nm]) delete bought[nm]; else bought[nm]=true;
+    save(); renderBuy();
+  });
+  $("#resetBuy").onclick=()=>{ state.week.bought={}; save(); renderBuy(); };
+}
+
+/* ============ 历史归档 ============ */
+function archiveOf(w, recipes){
+  const find = rid => recipes.find(x=>x.id===rid);
+  return {
+    id: w.id, text: w.text||"",
+    menu: (w.menu||[]).map(m=>{ const r=find(m.recipeId); return {recipeId:m.recipeId, name:r?r.name:"（未知菜）", cat:r?r.cat:"其他", note:m.note}; }),
+    elderOrders: (w.elderOrders||[]).map(o=>{ const r=find(o.recipeId); return {recipeId:o.recipeId, name:r?r.name:"（未知菜）", cat:r?r.cat:"其他", note:o.note}; })
+  };
+}
+function archiveCurrentWeek(){
+  const w=state.week;
+  if(!w || !w.menu || !w.menu.length) return;
+  state.history=state.history||{};
+  if(state.history[w.id]) return;
+  state.history[w.id]=archiveOf(w, state.recipes);
+}
+
+/* ============ 分析页 ============ */
+function ratioText(cc){
+  const meat=(cc["荤菜"]||0)+(cc["水产"]||0);
+  const veg=(cc["素菜"]||0);
+  if(!meat && !veg) return "—";
+  const tot=meat+veg||1;
+  return Math.round(meat/tot*100)+"% : "+Math.round(veg/tot*100)+"%";
+}
+function renderAnalysis(){
+  const el=$("#ana");
+  const hist=state.history||{};
+  let weeks=Object.values(hist).filter(w=>w.menu&&w.menu.length);
+  weeks.sort((a,b)=> a.id<b.id?-1:1);
+  if(!weeks.length){
+    el.innerHTML=`<div class="card"><h3>📊 历史分析</h3>
+      <div class="empty">还没有历史记录。<br>本周菜单定好后，点顶部「🔄 开启新一周」就会自动存档，<br>之后这里会统计高频菜、荤素搭配等。</div></div>`;
+    return;
+  }
+  const freq={}; const catCount={};
+  let totalDishes=0;
+  weeks.forEach(w=>{
+    w.menu.forEach(m=>{
+      freq[m.name]=(freq[m.name]||0)+1;
+      catCount[m.cat]=(catCount[m.cat]||0)+1;
+      totalDishes++;
+    });
+  });
+  const wks=weeks.length;
+  const avg=(totalDishes/wks).toFixed(1);
+  let html=`<div class="card"><h3>📊 历史分析</h3>
+    <p class="hint">已记录 ${wks} 周菜单，统计如下。</p>
+    <div class="stats">
+      <div class="stat"><b>${wks}</b><span>记录周数</span></div>
+      <div class="stat"><b>${totalDishes}</b><span>累计菜品</span></div>
+      <div class="stat"><b>${avg}</b><span>周均道数</span></div>
+    </div></div>`;
+  // 高频菜
+  const top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const maxf=top[0][1];
+  html+=`<div class="card"><h3>🔥 高频点的菜（Top ${top.length}）</h3>`;
+  top.forEach(([nm,c])=>{
+    html+=`<div class="rank"><div class="nm">${esc(nm)}</div>
+      <div class="bar"><i style="width:${Math.max(8,Math.round(c/maxf*100))}%"></i></div>
+      <div class="cnt">${c}周</div></div>`;
+  });
+  html+=`</div>`;
+  // 荤素搭配比例
+  const order=["荤菜","素菜","水产","汤羹","主食","凉菜"];
+  const cats=order.filter(c=>catCount[c]);
+  html+=`<div class="card"><h3>🥗 荤素搭配比例</h3>`;
+  cats.forEach(c=>{
+    const n=catCount[c]; const pct=Math.round(n/totalDishes*100);
+    html+=`<div class="cbar"><div class="lab">${c}</div>
+      <div class="bar"><i style="width:${pct}%;background:${DISH_COLOR[c]||'#999'}"></i></div>
+      <div class="pct">${pct}%</div></div>`;
+  });
+  html+=`<p class="hint" style="margin-top:8px;">荤菜${catCount["荤菜"]||0}道 · 素菜${catCount["素菜"]||0}道，荤:素 ≈ ${ratioText(catCount)}</p></div>`;
+  // 历史每周菜单
+  html+=`<div class="card"><h3>📚 历史每周菜单</h3>`;
+  weeks.slice().reverse().forEach(w=>{
+    html+=`<div class="wk-item"><div class="t">${esc(w.text||w.id)}（${w.menu.length}道）</div><div class="chips">`;
+    w.menu.forEach(m=>{ html+=`<span class="chip" style="background:${DISH_COLOR[m.cat]||'#999'}">${esc(m.name)}</span>`; });
+    html+=`</div></div>`;
+  });
+  html+=`</div>`;
+  el.innerHTML=html;
+}
+
+/* ============ 菜谱弹层 ============ */
+let editingId=null;
+function openRecipeSheet(id){
+  editingId=id||null;
+  $("#recipeSheetTitle").textContent = id? "编辑我家菜谱" : "添加我家菜谱";
+  $("#rName").value = id? byId(id).name : "";
+  $("#rCat").value = id? byId(id).cat : "荤菜";
+  const ings = id? byId(id).ings : [];
+  $("#ingList").innerHTML="";
+  if(ings.length){ ings.forEach(i=>addIngRow(i.n,i.k)); }
+  else addIngRow("","veg");
+  $("#recipeMask").classList.add("show");
+}
+function addIngRow(n,k){
+  const row=document.createElement("div");
+  row.className="ing-row";
+  row.innerHTML=`<input class="flex1" placeholder="食材名" value="${esc(n)}">
+    <select>${ING_CATS.map(c=>`<option value="${c.k}" ${c.k===k?'selected':''}>${c.n}</option>`).join("")}</select>
+    <button class="btn gray sm" type="button">✕</button>`;
+  row.querySelector("button").onclick=()=>row.remove();
+  $("#ingList").appendChild(row);
+}
+$("#addIng").onclick=()=>addIngRow("","veg");
+$("#recipeCancel").onclick=()=>$("#recipeMask").classList.remove("show");
+$("#recipeSave").onclick=()=>{
+  const name=$("#rName").value.trim();
+  if(!name){ toast("请填菜名"); return; }
+  const cat=$("#rCat").value;
+  const ings=[...$("#ingList").querySelectorAll(".ing-row")].map(row=>{
+    const inputs=row.querySelectorAll("input,select");
+    return {n:inputs[0].value.trim(), k:inputs[1].value};
+  }).filter(i=>i.n);
+  if(!ings.length){ toast("至少加一种食材"); return; }
+  if(editingId){
+    const r=byId(editingId); r.name=name; r.cat=cat; r.ings=ings;
+  } else {
+    state.recipes.push({id:"c"+Date.now(), cat, name, custom:true, ings});
+  }
+  save(); $("#recipeMask").classList.remove("show"); renderAll();
+  toast(editingId?"已更新":"已添加："+name);
+};
+
+/* ============ 导航 ============ */
+function switchTab(tab){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+  $("#"+tab).classList.add("active");
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+$("#newWeekBtn").onclick=()=>{
+  if(confirm("开启新一周会清空本周点菜和采购勾选，菜谱库保留。确定？")){
+    archiveCurrentWeek();
+    state.week=newWeek(); save(); renderAll(); toast("已开启新一周");
+  }
+};
+
+(async function init(){
+  state = await load();
+  renderAll();
+  if(USE_CLOUD){
+    sb.channel('meal_week-'+ROOM)
+      .on('postgres_changes',{event:'*',schema:'public',table:'meal_week',filter:'id=eq.'+ROOM}, ()=>{
+        load().then(s=>{ if(s){ state=s; renderAll(); } });
+      })
+      .subscribe();
+  }
+})();
+</script>
+</body>
+</html>
